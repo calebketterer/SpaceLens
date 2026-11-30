@@ -1,3 +1,4 @@
+mod dock;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 static CANCEL: AtomicBool = AtomicBool::new(false);
@@ -154,6 +155,10 @@ async fn trash_items(paths: Vec<String>) -> Result<Vec<TrashResult>, String> {
     }).await.map_err(|e| e.to_string())
 }
 pub fn run() {
-    tauri::Builder::default().invoke_handler(tauri::generate_handler![home_path, locations, scan_path, reveal_path, choose_folder, cancel_scan, scan_progress, disk_capacity, resize_window, trash_items])
+    tauri::Builder::default().setup(|_app| {
+        #[cfg(target_os = "macos")]
+        dock::initialize_icon();
+        Ok(())
+    }).invoke_handler(tauri::generate_handler![home_path, locations, scan_path, reveal_path, choose_folder, cancel_scan, scan_progress, disk_capacity, resize_window, trash_items, dock::scan_indicator])
         .run(tauri::generate_context!()).expect("error while running SpaceLens");
 }

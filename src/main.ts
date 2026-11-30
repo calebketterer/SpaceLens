@@ -1,3 +1,4 @@
+import { scanIndicator } from './scan-indicator';
 import { invoke } from '@tauri-apps/api/core';
 import './style.css';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -45,7 +46,47 @@ async function glitch(out:boolean){
 }
 function frame(body:string,nav=''){app.innerHTML=`<header data-tauri-drag-region>${controls()}<button id="home" class="brand" title="Disks and folders"><span class="logo">◉</span> SpaceLens</button><nav>${nav}</nav><span class="local">LOCAL / STORAGE</span></header><main>${body}</main><footer><span id="status">Local analysis · No data leaves your device</span><span>SPACE LENS / 19</span></footer>`;if(!compact){bindWindow();const header=$('header');header.removeAttribute('data-tauri-drag-region');header.addEventListener('mousedown',e=>{if(e.button===0&&!(e.target as Element).closest('button,a,input,select,textarea')){e.preventDefault();void win.startDragging().catch(console.error);}});}$('#home').onclick=()=>{if(!busy&&!navigating&&!confirming&&!dragging)void landing();};}
 async function landing(active?:string){const list=[...new Set([...roots,...cached.keys(),...(active?[active]:[])])];const switching=!compact;if(switching){navigating=true;await fade(app,true);await resize(true,Math.min(540,100+list.length*76));}else await resize(true,Math.min(540,100+list.length*76));app.classList.add('compact');frame(`<section class="sources"><div class="source-title" data-tauri-drag-region>${controls()}SpaceLens</div>${list.map((p,i)=>`<div class="drive"><span class="drive-icon" aria-hidden="true"><svg viewBox="0 0 32 36"><rect x="4" y="2" width="24" height="32" rx="5" fill="#23394a" stroke="#86b5cc"/><circle cx="16" cy="15" r="8" fill="none" stroke="#a9d6e7"/><circle cx="16" cy="15" r="2" fill="#77dfff"/><path d="M8 28h16" stroke="#86b5cc"/></svg></span><div class="drive-name"><strong>${esc(p==='/'?'System disk':p)}</strong><small>${capacity(p)?fmt(capacity(p)!.total)+' capacity':esc(p)}</small></div>${p===active?'<div class="capacity scan-info"><span class="mini-spinner"></span><small id="progress">Reading filesystem…</small></div><button id="cancel">Cancel</button>':`${meter(p)}<button data-root="${i}" ${active?'disabled':''}>${cached.has(p)?'View':'Scan'}</button>${cached.has(p)?`<button class="rescan-source" data-rescan="${i}" ${active?'disabled':''}>Rescan</button>`:''}`}</div>`).join('')}<div class="source-actions"><button id="choose" ${active?'disabled':''}>Scan folder…</button><small id="landing-status">Local analysis · No data leaves your device</small></div></section>`);bindWindow();document.querySelectorAll<HTMLButtonElement>('[data-root]').forEach(b=>b.onclick=()=>{const p=list[Number(b.dataset.root)];const saved=cached.get(p);if(saved&&!navigating)void openScan(saved);else void start(p);});document.querySelectorAll<HTMLButtonElement>('[data-rescan]').forEach(b=>b.onclick=()=>start(list[Number(b.dataset.rescan)]));$('#choose').onclick=async()=>{if(busy)return;try{const p=await invoke<string|null>('choose_folder');if(p){const saved=cached.get(p);if(saved&&!navigating)void openScan(saved);else void start(p);}}catch(e){(document.querySelector('#landing-status')||$('#status')).textContent=String(e);}};if(switching){app.getAnimations().forEach(a=>a.cancel());await fade(app,false,240);navigating=false;}}
-async function start(path:string){if(busy||navigating||confirming||dragging||!path)return;busy=true;await landing(path);let cancelled=false;$('#cancel').onclick=()=>{cancelled=true;$('#cancel').textContent='Cancelling…';invoke('cancel_scan').catch(()=>{});};const timer=setInterval(async()=>{try{const p=await invoke<{files:number;folders:number;bytes:number;allocated:number;allocatedKnown:boolean}>('scan_progress');const el=document.querySelector('#progress');if(el){const c=capacity(path);const used=c?c.total-c.free:0;el.innerHTML=`${used&&p.allocatedKnown?`${fmt(p.allocated)} / ~${fmt(used)} accounted${p.allocated>used?' (estimate exceeded)':''}`:`${fmt(p.bytes)} scanned`}<br>${p.files.toLocaleString()} files · ${p.folders.toLocaleString()} folders`;}}catch{}},500);try{const result=await invoke<Scan>('scan_path',{path});if(cancelled){await landing();return;}scan=result;try{if(roots.includes(path))capacities.set(path,await invoke<Capacity>('disk_capacity',{path}));}catch{}cached.set(path,result);await openScan(result);}catch(e){await landing();if(!cancelled)(document.querySelector('#landing-status')||$('#status')).textContent=String(e);}finally{clearInterval(timer);busy=false;}}
+async function start(path:string){
+ if(busy||navigating||confirming||dragging||!path)return;
+ busy=true;
+ let cancelled=false, finished=false, timer=0, pending=Promise.resolve();
+ const update=async()=>{
+   if(finished)return;
+   try{
+     const p=await invoke<{files:number;folders:number;bytes:number;allocated:number;allocatedKnown:boolean}>('scan_progress');
+     if(finished)return;
+     const c=roots.includes(path)?capacity(path):undefined;
+     const used=c?c.total-c.free:0;
+     const percent=used>0&&p.allocatedKnown?Math.min(99,Math.floor(100*p.allocated/used)):null;
+     const el=document.querySelector('#progress');
+     if(el)el.innerHTML=`${used&&p.allocatedKnown?`${fmt(p.allocated)} / ~${fmt(used)} accounted${p.allocated>used?' (estimate exceeded)':''}`:`${fmt(p.bytes)} scanned`}<br>${p.files.toLocaleString()} files · ${p.folders.toLocaleString()} folders`;
+     await scanIndicator(true,percent).catch(console.warn);
+   }catch(e){console.warn(e);}
+   if(!finished)timer=window.setTimeout(()=>{pending=update();},250);
+ };
+ let clearing: Promise<void> | undefined;
+ const clearIndicator=(completed=false)=>{
+   if(clearing)return clearing;
+   clearing=(async()=>{
+   finished=true;clearTimeout(timer);await pending;
+   await scanIndicator(false,null,completed).catch(console.warn);
+   })();
+   return clearing;
+ };
+ try{
+   await landing(path);
+   $('#cancel').onclick=()=>{cancelled=true;$('#cancel').textContent='Cancelling…';invoke('cancel_scan').catch(()=>{});};
+   const job=invoke<Scan>('scan_path',{path});
+   pending=scanIndicator(true).catch(console.warn).then(()=>{if(!finished)timer=window.setTimeout(()=>{pending=update();},250);});
+   const result=await job;
+   void clearIndicator(!cancelled);
+   if(cancelled){await landing();return;}
+   scan=result;
+   try{if(roots.includes(path))capacities.set(path,await invoke<Capacity>('disk_capacity',{path}));}catch{}
+   cached.set(path,result);await openScan(result);
+ }catch(e){await clearIndicator();await landing();if(!cancelled)(document.querySelector('#landing-status')||$('#status')).textContent=String(e);}
+ finally{await clearIndicator();busy=false;}
+}
 async function openScan(result:Scan){stopCountdown();collected.clear();expanded=false;notice='';scan=result;focus=result.root;parents.clear();const stack=[result.root];while(stack.length){const n=stack.pop()!;for(const c of n.children){parents.set(c,n);stack.push(c);}}history=[focus];cursor=0;navigating=true;try{await fade(app,true);await resize(false);app.classList.remove('compact');render();app.getAnimations().forEach(a=>a.cancel());await Promise.all([fade(app,false,260),glitch(false)]);}finally{navigating=false;}}
 let navigating=false;
 const collected=new Map<string,Node>();

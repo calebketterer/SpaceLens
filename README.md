@@ -25,3 +25,7 @@ Run `npm install` and `npm run tauri build` on each target OS (or use the includ
 ## v0.18.0
 - Stroke-free sectors and opacity-based hover highlighting.
 - Dense sectors batched by color and ring; open the parent or use its list to inspect individual tiny files. Rendering remains limited to five rings.
+
+### Scan progress in the Dock / taskbar (0.19.1)
+
+macOS temporarily displays the lens with a progress ring and percentage. Whole-drive percentages are estimates based on allocated bytes and OS used space, capped at 99 until the scan finishes. Folder scans and platforms without reliable allocated-byte totals use an indeterminate indicator. Windows and supported Linux desktops use Tauri's native progress API. The indicator clears on success, cancellation, or error. The macOS icon is restored to the bundled default. Native behavior requires testing on each target OS; Linux support depends on the desktop environment.
