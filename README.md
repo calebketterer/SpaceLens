@@ -1,31 +1,124 @@
-# SpaceLens 0.2.0
-Local cross-platform disk analyzer. Original implementation; no DaisyDisk binaries or assets included.
+# SpaceLens
 
-## Run
-Node 22, Rust stable and platform Tauri prerequisites are required for development. On macOS use Xcode Command Line Tools. Run `npm install`, then `npm run tauri dev`. Run `npm run build` for frontend checks and `npm run tauri build` for native packaging. Icons are included. GitHub Actions builds on macOS, Windows and Linux; installers are workflow artifacts. Linux requires WebKitGTK 4.1 and a desktop file chooser portal.
+SpaceLens is a lightweight, cross-platform disk space analyzer designed to make exploring and managing your storage simple, intuitive, and visually engaging.
 
-## Changes
-Fixed undeclared paths variable by replacing chart renderer. Simplified source picker and results, five radial levels, matching colors, history, breadcrumbs, native folder picker, scan counters and cooperative cancellation. Skips Windows reparse points and selected system mount paths. Uses logical file sizes, not physical allocation. No deletion, elevation, cloud scanning, capacity indicators or hard-link deduplication yet. Large trees remain in memory; cancellation cannot interrupt a blocked filesystem operation. Native builds and runtime behavior have not been verified in this environment.
+Inspired by DaisyDisk, SpaceLens is an independently developed application built using Angular, TypeScript, Rust, and Tauri. All application code, graphics, and assets are independently implemented.
 
-## v0.3.0
-Compact drive chooser, native window resizing, disk capacity via fs2, animated folder transitions, new optical glass theme and original icon. Capacity is OS-reported available space; scanned logical sizes may differ. The scan indicator is indeterminate, not a percentage. Native builds require validation on each OS.
+## Download
 
-### 0.4.0
-Compact source window, blue-first rainbow with sibling hue variation, glass gradients, angular expansion for visible descendant navigation, no indeterminate scan bar. Root chart sweep uses OS used capacity; logical folder sizes are normalized to that sweep, not physical allocation measurements. Back/up uses a rotational crossfade when no target sector exists. Native build and rendering require verification.
+[![Download for macOS](https://img.shields.io/badge/Download-macOS-blue?style=for-the-badge&logo=apple)](https://github.com/calebketterer/SpaceLens/releases/download/v0.19.6/SpaceLens-v0.19.6.dmg)
 
-## v0.5.0
-Scanning remains in the compact source window; the selected row shows a spinner and live counts. No percentage is claimed. Folder navigation uses staggered per-sector glitch transitions with a reduced-motion fallback. Blue/violet/slate gradients darken and become more transparent with depth. The centered draggable strip supplements the native title bar (native decorations remain platform-dependent). Native runtime and visual performance are not verified.
+**Current version:** v0.19.6 (Beta)
 
-## v0.17.0
-Retains v0.16 palette; slows ring transitions, anchors scan spinner, and invalidates pending trash countdowns on Stop or Escape. Stop only cancels before the native trash request starts. New Orbital Lens icon.
+- **macOS:** Available (Apple Silicon)
+- **Windows:** In development
+- **Linux:** In development
 
-## Distribution
-Run `npm install` and `npm run tauri build` on each target OS (or use the included GitHub Actions workflow). Bundles are under `src-tauri/target/release/bundle/`. Distribute macOS DMG, Windows NSIS EXE or MSI, and Linux AppImage or DEB/RPM where generated. Publish separate architecture-specific builds. Source ZIP is optional, not a standalone installer. Signing/notarization and native smoke tests are recommended before public release. See https://v2.tauri.app/start/prerequisites/ and https://v2.tauri.app/distribute/.
+[View all releases](https://github.com/calebketterer/SpaceLens/releases)
 
-## v0.18.0
-- Stroke-free sectors and opacity-based hover highlighting.
-- Dense sectors batched by color and ring; open the parent or use its list to inspect individual tiny files. Rendering remains limited to five rings.
+### Installation
 
-### Scan progress in the Dock / taskbar (0.19.1)
+1. Download the latest `.dmg` file.
+2. Open the downloaded file.
+3. Drag SpaceLens into your Applications folder.
+4. Launch SpaceLens and select a drive or folder to scan.
 
-macOS temporarily displays the lens with a progress ring and percentage. Whole-drive percentages are estimates based on allocated bytes and OS used space, capped at 99 until the scan finishes. Folder scans and platforms without reliable allocated-byte totals use an indeterminate indicator. Windows and supported Linux desktops use Tauri's native progress API. The indicator clears on success, cancellation, or error. The macOS icon is restored to the bundled default. Native behavior requires testing on each target OS; Linux support depends on the desktop environment.
+SpaceLens is currently distributed without Apple notarization. If macOS prevents the application from opening, you may need to manually approve it under **System Settings → Privacy & Security**.
+
+## Features
+
+- Interactive radial visualization of files and folders.
+- Whole-drive and individual folder scanning.
+- Color-coded directory hierarchies with smooth, animated navigation.
+- Drive capacity and storage usage indicators.
+- Live scan progress and cancellation.
+- Dock and taskbar scan progress indicators on supported platforms.
+- Scan history and the ability to revisit previous scans.
+- Integrated file collector with drag-and-drop functionality.
+- File removal with a cancellable confirmation countdown.
+- Native file and folder navigation.
+- Lightweight, compact interface with an optical glass-inspired design.
+
+All scanning and analysis are performed locally. SpaceLens does not require an internet connection or an account to operate.
+
+## Development
+
+SpaceLens is an ongoing personal software project intended to provide a lightweight and visually intuitive alternative to existing disk space analyzers across macOS, Windows, and Linux.
+
+### Technologies
+
+- Angular
+- TypeScript
+- HTML and CSS
+- Rust
+- Tauri
+
+### Prerequisites
+
+- Node.js 22
+- Rust (stable)
+- Platform-specific Tauri prerequisites
+- Xcode Command Line Tools (macOS)
+- WebKitGTK 4.1 and a desktop file chooser portal (Linux)
+
+See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for additional platform-specific requirements.
+
+### Running Locally
+
+Clone the repository:
+
+```bash
+git clone https://github.com/calebketterer/SpaceLens.git
+cd SpaceLens
+```
+
+Install dependencies and launch the development application:
+
+```bash
+npm install
+npm run build
+npm run tauri dev
+```
+
+### Building
+
+To compile and package SpaceLens as a standalone application:
+
+```bash
+npm run tauri build
+```
+
+Compiled application bundles can be found under:
+
+```text
+src-tauri/target/release/bundle/
+```
+
+SpaceLens also includes a GitHub Actions workflow for building application bundles across macOS, Windows, and Linux.
+
+## Current Limitations
+
+SpaceLens is still in beta, and some functionality remains platform-dependent.
+
+- Windows and Linux builds require additional testing.
+- Logical file sizes may differ from actual allocated disk space.
+- System-protected files and directories may be inaccessible.
+- Whole-drive scan progress is estimated using available filesystem information.
+- Large directory trees may require additional memory.
+- Scan cancellation cannot immediately interrupt a blocked filesystem operation.
+- File removal can only be cancelled before the native removal operation begins.
+
+## Planned Improvements
+
+- Full macOS, Windows, and Linux support.
+- Universal macOS builds for Intel and Apple Silicon.
+- Continued improvements to scanning speed and memory efficiency.
+- Improved visualization of large and complex directory structures.
+- Additional appearance and customization options.
+- Automated cross-platform release distribution.
+
+## Feedback
+
+SpaceLens is actively being developed. Bug reports, suggestions, and general feedback are welcome through the [Issues](https://github.com/calebketterer/SpaceLens/issues) page.
+
+For previous versions and release notes, see [Releases](https://github.com/calebketterer/SpaceLens/releases).
