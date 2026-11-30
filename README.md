@@ -1,18 +1,46 @@
-# SpaceLens
+<p align="center">
+  <img width="128" height="128" alt="SpaceLens Icon" src="https://github.com/user-attachments/assets/bd5aa9a0-2930-4928-9164-401ea070ee23" />
+</p>
 
-SpaceLens is a lightweight, cross-platform disk space analyzer designed to make exploring and managing your storage simple, intuitive, and visually engaging.
+<h1 align="center">SpaceLens</h1>
 
-Inspired by DaisyDisk, SpaceLens is an independently developed application built using Angular, TypeScript, Rust, and Tauri. All application code, graphics, and assets are independently implemented.
+<p align="center">
+  A lightweight, cross-platform disk space analyzer designed to make managing storage simple, intuitive, and visually engaging.
+</p>
+
+<p align="center">
+  <a href="https://github.com/calebketterer/SpaceLens/releases/download/v0.19.6/SpaceLens-v0.19.6.dmg"><img src="https://img.shields.io/badge/Download-macOS-blue?style=for-the-badge&logo=apple" alt="Download for macOS"></a>
+  <a href="https://github.com/calebketterer/SpaceLens/releases"><img src="https://img.shields.io/badge/View-Releases-gray?style=for-the-badge&logo=github" alt="View Releases"></a>
+</p>
+
+<p align="center">
+  v0.19.6 Beta · Apple Silicon · Windows and Linux in development
+</p>
+
+---
+
+Inspired by DaisyDisk, SpaceLens is an independently developed application built using Angular, TypeScript, Rust, and Tauri.
+
+## Preview
+
+<p align="center">
+  <img width="49%" alt="SpaceLens directory visualization" src="https://github.com/user-attachments/assets/dc8a71f6-980a-4a5e-a5a8-bf47a100c087" />
+  <img width="49%" alt="SpaceLens disk visualization" src="https://github.com/user-attachments/assets/05468ab0-e152-4974-b250-2cce37cc6b21" />
+</p>
+
+<p align="center">
+  <em>Interactive directory exploration (left) and whole-drive storage visualization (right).</em>
+</p>
 
 ## Download
 
-[![Download for macOS](https://img.shields.io/badge/Download-macOS-blue?style=for-the-badge&logo=apple)](https://github.com/calebketterer/SpaceLens/releases/download/v0.19.6/SpaceLens-v0.19.6.dmg)
-
 **Current version:** v0.19.6 (Beta)
 
-- **macOS:** Available (Apple Silicon)
-- **Windows:** In development
-- **Linux:** In development
+| Platform | Availability |
+|---|---|
+| macOS (Apple Silicon) | [Download](https://github.com/calebketterer/SpaceLens/releases/download/v0.19.6/SpaceLens-v0.19.6.dmg) |
+| Windows | In development |
+| Linux | In development |
 
 [View all releases](https://github.com/calebketterer/SpaceLens/releases)
 
@@ -33,11 +61,11 @@ SpaceLens is currently distributed without Apple notarization. If macOS prevents
 - Drive capacity and storage usage indicators.
 - Live scan progress and cancellation.
 - Dock and taskbar scan progress indicators on supported platforms.
-- Scan history and the ability to revisit previous scans.
+- Ability to revisit previous scans.
 - Integrated file collector with drag-and-drop functionality.
 - File removal with a cancellable confirmation countdown.
 - Native file and folder navigation.
-- Lightweight, compact interface with an optical glass-inspired design.
+- Compact interface with an optical glass-inspired design.
 
 All scanning and analysis are performed locally. SpaceLens does not require an internet connection or an account to operate.
 
@@ -121,4 +149,4 @@ SpaceLens is still in beta, and some functionality remains platform-dependent.
 
 SpaceLens is actively being developed. Bug reports, suggestions, and general feedback are welcome through the [Issues](https://github.com/calebketterer/SpaceLens/issues) page.
 
-For previous versions and release notes, see [Releases](https://github.com/calebketterer/SpaceLens/releases).
+For previous versions and release notes, see [Releases](https://github.com/calebketterer/SpaceLens/releases).±≠≠
