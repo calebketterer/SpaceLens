@@ -36,6 +36,15 @@ pub fn scan_indicator(window: tauri::WebviewWindow, active: bool, percent: Optio
             }).map_err(|e| e.to_string())?;
         }
     }
+    #[cfg(target_os = "windows")]
+    {
+        let bytes = if active { png.as_deref() } else { Some(include_bytes!("../../src/assets/windows-icon.png").as_slice()) };
+        if let Some(bytes) = bytes {
+            if bytes.len() > 2_000_000 { return Err("Icon too large".into()); }
+            let icon = tauri::image::Image::from_bytes(bytes).map_err(|e| e.to_string())?;
+            window.set_icon(icon).map_err(|e| e.to_string())?;
+        }
+    }
     #[cfg(not(target_os = "macos"))]
     {
         use tauri::window::{ProgressBarState, ProgressBarStatus};

@@ -1,8 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 const iconUrl = new URL('./assets/dock-icon.png', import.meta.url).href;
 const mac = /Mac/i.test(navigator.platform);
+const animated = mac || /Win/i.test(navigator.platform);
 const icon = new Image();
-if (mac) icon.src = iconUrl;
+if (animated) icon.src = iconUrl;
 const canvas = document.createElement('canvas');
 canvas.width = canvas.height = 256;
 let activeScan = false;
@@ -17,13 +18,14 @@ let initialPercent = 0;
 
 async function renderFrame(active: boolean, percent: number | null, visual: number, phase: number, opacity = 1, labelOpacity = opacity, complete = false) {
   let png: number[] | null = null;
-  if (active && mac) {
+  if (active && animated) {
     try { await icon.decode(); } catch { /* native fallback */ }
     const ctx = canvas.getContext('2d');
     if (ctx && icon.naturalWidth) {
       ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
       ctx.clearRect(0, 0, 512, 512);
-      ctx.drawImage(icon, 0, 0, 512, 512);
+      if(mac) ctx.drawImage(icon, 0, 0, 512, 512);
+      else {ctx.translate(256,256);ctx.scale(1.185,1.185);ctx.translate(-256,-256);ctx.drawImage(icon,0,0,512,512);}
       const x = 256, y = 257, inner = 58, outer = 151;
       // Dim only the original optical rings, leaving the housing and pupil intact.
       const start = -Math.PI / 2 + (percent === null ? phase : 0);
@@ -45,10 +47,10 @@ async function renderFrame(active: boolean, percent: number | null, visual: numb
         ctx.globalAlpha = opacity; ctx.strokeStyle = light; ctx.stroke(); ctx.globalAlpha = 1;
       }
       ctx.fillStyle = '#eaf7ff';
-      ctx.font = '500 76px -apple-system, sans-serif';
+      ctx.font = mac ? '500 76px -apple-system, sans-serif' : '800 118px Segoe UI, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.globalAlpha = labelOpacity;
-      if (percent !== null) ctx.fillText(String(complete ? 99 : percent), x, y + 3, 112);
+      if (percent !== null) ctx.fillText(String(complete ? 99 : percent), x, y + 3, mac ? 112 : 125);
       ctx.globalAlpha = 1;
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
       if (blob) png = Array.from(new Uint8Array(await blob.arrayBuffer()));
@@ -71,11 +73,11 @@ function tick() {
     last = key;
     pending = renderFrame(true, label, displayed, now / 850, fade).catch(console.warn);
   }
-  void pending.then(() => { if (activeScan) timer = window.setTimeout(tick, 33); });
+  void pending.then(() => { if (activeScan) timer = window.setTimeout(tick, mac ? 33 : 180); });
 }
 
 export async function scanIndicator(active: boolean, percent: number | null = null, completed = false) {
-  if (!mac) {
+  if (!animated) {
     const key = active ? String(percent) : 'idle';
     if (key !== last) { await renderFrame(active, percent, 0, 0); last = key; }
     return;

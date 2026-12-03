@@ -51,3 +51,43 @@ header,footer{background:linear-gradient(180deg,#263b49,#172531);box-shadow:none
 .sectors path.queued{opacity:.25;}
 .sectors .dense-sector{pointer-events:none;}
 @media(prefers-reduced-motion:reduce){.sectors path{transition:none!important}}
+
+#center:focus,#center:focus-visible{outline:none} #center:focus-visible circle{stroke:#75e0f4;stroke-width:2px} .multi-selected{filter:brightness(1.35)!important} .item.multi-selected{background:#45647b} .compact .scan-current{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%} .compact .scan-info #scan-time{display:block} .compact .scan-info>div{min-width:0}
+.compact .drive:has(.scan-info){min-height:112px;align-items:center}.compact .scan-info{display:flex;flex-direction:column;align-items:stretch;gap:3px;flex:1;width:auto;min-width:0}.scan-top{display:flex;align-items:center;gap:8px}.scan-top strong{font-size:16px;color:#b0def3}.scan-top #scan-time{margin-left:auto}.scan-meter{height:4px;background:#435365;border-radius:4px;overflow:hidden}.scan-meter i{display:block;height:100%;background:#80c9e9;transition:width .2s}.compact .scan-info #progress{font-variant-numeric:tabular-nums}.compact .scan-current{font-size:10px}.compact .drive:has(.scan-info) .drive-name{flex:0 0 24%}.compact .drive:has(.scan-info) #cancel{min-width:76px}.item.multi-selected{background:#45647b!important}
+
+.compact .sources{overflow:auto;scrollbar-width:none}.compact .sources::-webkit-scrollbar{display:none}.compact .source-title{flex-shrink:0}.compact .drive:has(.scan-info){min-height:126px}.compact .source-actions{min-height:54px}.compact [data-window-action="max"]{opacity:.35;pointer-events:none}.inline-scan{position:absolute;inset:0;z-index:1000;background:#101923bb;display:grid;place-items:center}.inline-scan>div{width:min(480px,90%);padding:24px;background:#263a49;border:1px solid #547487;border-radius:12px;display:grid;gap:12px}.inline-scan small,.inline-scan strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inline-scan #scan-time{margin-left:auto}
+
+/* Only animate newly mounted scan details, not live progress updates. */
+.compact .scan-enter{animation:scanDetailsIn .32s ease-out both}
+@keyframes scanDetailsIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* Opaque backdrop throughout native resize and content fades. */
+html,body{background:#101923;min-height:100%;}
+.compact .sources{display:flex;flex-direction:column;}
+.compact .drive{flex-shrink:0;}
+.compact .source-actions{flex:1 0 54px;min-height:54px;margin:0;padding:10px 14px;align-items:center;gap:10px;}
+.compact .center-setting{display:flex;align-items:center;gap:5px;font-size:10px;color:#a2b4c4;white-space:nowrap;}
+.compact .center-setting input{flex:none;margin:0;accent-color:#79c9e6;}
+.compact .source-actions #landing-status{margin-left:auto;}
+.footer-links{display:flex;align-items:center;gap:12px;white-space:nowrap;flex-shrink:0;}
+#github-link{padding:0;border:0;background:none;box-shadow:none;color:#91a8b8;font-size:inherit;white-space:nowrap;}
+#github-link:hover{color:#b5e7fa;text-decoration:underline;}
+footer #status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.results .detail-actions{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch;}
+.results .detail-actions button{min-width:0;white-space:nowrap;padding:0 5px;font-size:clamp(10px,1.35vw,14px);}
+@media(max-width:850px){.results .detail-actions{gap:4px}.results .detail-actions button{font-size:10px;padding:0 3px}.footer-links{gap:8px}}
+
+/* Keep the existing title positions; version labels do not participate in layout. */
+.brand,.source-brand{position:relative;}
+.title-version{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:5px;font-size:9px;font-weight:400;opacity:.42;white-space:nowrap;pointer-events:none;}
+
+.source-title,.source-brand,header{user-select:none;}
+/* Single-row footer, with equal side columns keeping the repository link centered. */
+.compact .source-actions{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;}
+.compact .source-left{display:flex;align-items:center;gap:8px;min-width:0;}
+.compact #choose{margin:0;flex:none;}
+.compact .center-setting{font-size:9px;opacity:.48;}
+.compact .source-github{padding:0;background:none;border:0;box-shadow:none;color:#91a8b8;font-size:10px;white-space:nowrap;}
+.compact .source-github:hover{color:#b5e7fa;text-decoration:underline;}
+.compact .source-actions #landing-status{margin:0;justify-self:end;white-space:nowrap;font-size:10px;}
+.compact .center-setting:hover,.compact .center-setting:focus-within{opacity:1;}
