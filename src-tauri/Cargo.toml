@@ -1,6 +1,6 @@
 [package]
 name = "spacelens"
-version = "0.19.7"
+version = "0.19.8"
 description = "Cross-platform disk space visualizer"
 authors = ["SpaceLens contributors"]
 edition = "2021"

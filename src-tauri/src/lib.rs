@@ -1,4 +1,5 @@
 mod dock;
+mod extras;
 use serde::{Serialize, Deserialize};
 use std::sync::{Mutex, OnceLock};
 use tauri::Manager;
@@ -48,6 +49,11 @@ fn scan_node(path: &Path, files: &mut u64, folders: &mut u64, inaccessible: &mut
     *folders += 1; FOLDERS.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut current) = CURRENT.lock() { *current = display_path.clone(); }
     let mut children = Vec::new();
+    // Windows system metadata traversal is deliberately opt-in, not merely collapsed.
+    #[cfg(windows)]
+    if !deep && !root && system_folder(path) {
+        return FsNode { name: "Windows OS (not scanned)".into(), path: display_path, size: 0, is_dir: true, children, protected: true };
+    }
     if !deep && !root && (application_folder(path) || system_folder(path)) {
         let size = sum_folder(path, files, folders, inaccessible, seen);
         return FsNode { name, path: display_path, size, is_dir: true, children, protected: path.ancestors().any(system_folder) };
@@ -121,7 +127,7 @@ fn locations() -> Vec<String> {
     {
         out.push("/".to_string());
         #[cfg(target_os = "macos")]
-        if let Ok(entries) = fs::read_dir("/Volumes") { for e in entries.flatten() { if fs::canonicalize(e.path()).ok().as_deref()!=Some(Path::new("/")) { out.push(e.path().to_string_lossy().to_string()); } } }
+        if let Ok(entries) = fs::read_dir("/Volumes") { for e in entries.flatten() { if !e.file_name().to_string_lossy().starts_with("dmg.") && fs::canonicalize(e.path()).ok().as_deref()!=Some(Path::new("/")) { out.push(e.path().to_string_lossy().to_string()); } } }
         #[cfg(target_os = "linux")]
         if let Ok(entries) = fs::read_dir("/mnt") { for e in entries.flatten() { out.push(e.path().to_string_lossy().to_string()); } }
     }
@@ -160,10 +166,16 @@ fn has_scan(app: tauri::AppHandle, path: String) -> bool { cache_file(&app, &pat
 async fn scan_path(app: tauri::AppHandle, path: String, deep: Option<bool>) -> Result<ScanResult, String> {
     if let Ok(mut current) = CURRENT.lock() { *current = path.clone(); }
     CANCEL.store(false, Ordering::Relaxed); BYTES.store(0, Ordering::Relaxed); ALLOCATED.store(0, Ordering::Relaxed); FILES.store(0, Ordering::Relaxed); FOLDERS.store(0, Ordering::Relaxed);
-    tauri::async_runtime::spawn_blocking(move || { let result = scan_path_inner(path.clone(), deep.unwrap_or(false))?; if let Ok(file) = cache_file(&app, &path).and_then(|f| if deep.unwrap_or(false) { Err("Deep scans are not cached".into()) } else { Ok(f) }) { let tmp = file.with_extension("tmp"); if let Ok(f) = fs::File::create(&tmp) { if serde_json::to_writer(std::io::BufWriter::new(f), &result).is_ok() { let _ = fs::rename(&tmp, &file); } } } Ok(result) })
+    tauri::async_runtime::spawn_blocking(move || { let result = scan_path_inner(path.clone(), deep.unwrap_or(false))?; if !deep.unwrap_or(false) { if let Err(e)=extras::record(&app,&path,&result){eprintln!("History: {e}");} } if let Ok(file) = cache_file(&app, &path).and_then(|f| if deep.unwrap_or(false) { Err("Deep scans are not cached".into()) } else { Ok(f) }) { let tmp = file.with_extension("tmp"); if let Ok(f) = fs::File::create(&tmp) { if serde_json::to_writer(std::io::BufWriter::new(f), &result).is_ok() { let _ = fs::rename(&tmp, &file); } } } Ok(result) })
         .await.map_err(|e| format!("Scanner task failed: {e}"))?
 }
 
+#[tauri::command]
+fn item_dates(path: String) -> Result<serde_json::Value, String> {
+    let m = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+    let stamp = |t: std::io::Result<std::time::SystemTime>| t.ok().and_then(|v| v.duration_since(std::time::UNIX_EPOCH).ok()).map(|v| v.as_secs());
+    Ok(serde_json::json!({"created":stamp(m.created()),"accessed":stamp(m.accessed())}))
+}
 #[tauri::command]
 fn reveal_path(path: String) -> Result<(), String> {
     let p = PathBuf::from(&path);
@@ -293,6 +305,6 @@ pub fn run() {
         #[cfg(windows)]
         if let Some(window) = _app.get_webview_window("main") { if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../../src/assets/windows-icon.png")) { let _ = window.set_icon(icon); } }
         Ok(())
-    }).invoke_handler(tauri::generate_handler![home_path, locations, scan_path, load_scan, has_scan, reveal_path, open_repository, choose_folder, cancel_scan, scan_progress, disk_capacity, resize_window, trash_items, dock::scan_indicator])
+    }).invoke_handler(tauri::generate_handler![home_path, locations, item_dates, scan_path, load_scan, has_scan, reveal_path, open_repository, choose_folder, cancel_scan, scan_progress, disk_capacity, resize_window, trash_items, dock::scan_indicator, extras::estimated_history, extras::scan_history, extras::clear_history, extras::clear_scan_cache])
         .run(tauri::generate_context!()).expect("error while running SpaceLens");
 }
