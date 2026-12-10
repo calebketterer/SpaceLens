@@ -126,7 +126,9 @@ nav{overflow:hidden;min-width:0}nav .crumb{min-width:0;max-width:100%;overflow:h
 .results .map .inline-scan #cancel{grid-column:2;grid-row:1 / 3;align-self:center}
 .results .map .inline-scan #progress,.results .map .inline-scan #scan-current{grid-column:1 / -1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.35}
 .results .map .inline-scan .scan-top{grid-column:1;min-width:0}
-.results .map:has(.inline-scan) svg{height:calc(100% - 108px);flex:0 1 auto}
-.results .map:has(.inline-scan){justify-content:flex-start}
-.results .map:has(.inline-scan) #hover{visibility:hidden;min-height:0;height:0}
 .history-loading{display:flex;align-items:center;gap:12px;color:#a3c3d4;padding:28px 0}.history-loading .mini-spinner{flex:none}
+
+.results.settings-workspace{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:24px}.settings-workspace .map,.settings-workspace .settings-middle,.settings-workspace aside{grid-row:1;min-width:0;align-items:stretch;justify-content:flex-start;padding:0;overflow:auto}.settings-workspace .map{grid-column:1}.settings-workspace .settings-middle{grid-column:2}.settings-workspace aside{grid-column:3}.settings-workspace .folder-title h1{font-size:20px;white-space:normal}.settings-workspace .settings-options label{font-size:12px;gap:8px}.settings-workspace .settings-options input[type=checkbox]{flex:none}.settings-workspace .settings-options input[type=date]{width:120px}.settings-workspace .data-action button{margin:4px 0;font-size:12px}.settings-workspace #permission-results{font-size:11px;line-height:1.6}
+.settings-workspace .folder-title{height:36px;min-height:36px;padding:0 0 10px;align-items:center;flex:none}.settings-workspace .settings-options{padding:16px 0 0;margin:0}.settings-workspace .settings-options label{height:51px;min-height:51px;padding:8px 4px}.settings-workspace .settings-version{font-size:10px;font-weight:400;opacity:.45;white-space:nowrap;margin-left:4px}.settings-workspace .settings-middle{display:flex;flex-direction:column;gap:0}.settings-workspace .map,.settings-workspace aside{gap:0}.settings-workspace .data-action{flex:none}.settings-workspace .settings-options input[type=date]{height:32px}
+
+.results .map .inline-scan>div{background:none;border:0;padding:0;box-shadow:none;border-radius:0;width:100%}.results .map .inline-scan{bottom:0;left:0;right:0;width:100%}.results .map:has(.inline-scan) #hover{opacity:0}
