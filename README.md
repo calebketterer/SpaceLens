@@ -24,12 +24,21 @@ Inspired by DaisyDisk, SpaceLens is an independently developed application built
 ## Preview
 
 <p align="center">
-  <img width="49%" alt="SpaceLens directory visualization" src="https://github.com/user-attachments/assets/dc8a71f6-980a-4a5e-a5a8-bf47a100c087" />
-  <img width="49%" alt="SpaceLens disk visualization" src="https://github.com/user-attachments/assets/05468ab0-e152-4974-b250-2cce37cc6b21" />
+  <img width="49%" alt="SpaceLens directory visualization" src="https://github.com/user-attachments/assets/134b8a8c-f9aa-47dd-be49-93568e447f6d" />
+  <img width="49%" alt="SpaceLens disk visualization" src="https://github.com/user-attachments/assets/72d15954-774b-4bd9-8725-d0eb4e606d3c" />
 </p>
 
 <p align="center">
   <em>Interactive directory exploration (left) and whole-drive storage visualization (right).</em>
+</p>
+
+<p align="center">
+  <img width="49%" alt="SpaceLens directory visualization" src="https://github.com/user-attachments/assets/a6ba03d6-3db4-43f3-a1ce-7c083910b080" />
+  <img width="49%" alt="SpaceLens disk visualization" src="https://github.com/user-attachments/assets/2c1f1493-bc26-4d1f-bbaa-eb3447e58c29" />
+</p>
+
+<p align="center">
+  <em>Largest app and files summary (left) and recent storage history graphic (right).</em>
 </p>
 
 ## Download
