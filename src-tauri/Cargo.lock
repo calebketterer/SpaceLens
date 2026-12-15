@@ -3311,7 +3311,7 @@ dependencies = [
 
 [[package]]
 name = "spacelens"
-version = "0.19.891"
+version = "0.19.9"
 dependencies = [
  "fs2",
  "objc",
