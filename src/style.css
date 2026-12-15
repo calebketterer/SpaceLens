@@ -132,3 +132,8 @@ nav{overflow:hidden;min-width:0}nav .crumb{min-width:0;max-width:100%;overflow:h
 .settings-workspace .folder-title{height:36px;min-height:36px;padding:0 0 10px;align-items:center;flex:none}.settings-workspace .settings-options{padding:16px 0 0;margin:0}.settings-workspace .settings-options label{height:51px;min-height:51px;padding:8px 4px}.settings-workspace .settings-version{font-size:10px;font-weight:400;opacity:.45;white-space:nowrap;margin-left:4px}.settings-workspace .settings-middle{display:flex;flex-direction:column;gap:0}.settings-workspace .map,.settings-workspace aside{gap:0}.settings-workspace .data-action{flex:none}.settings-workspace .settings-options input[type=date]{height:32px}
 
 .results .map .inline-scan>div{background:none;border:0;padding:0;box-shadow:none;border-radius:0;width:100%}.results .map .inline-scan{bottom:0;left:0;right:0;width:100%}.results .map:has(.inline-scan) #hover{opacity:0}
+.compact .source-actions{flex:1 0 38px;min-height:38px;padding:5px 14px}
+.compact .drive:has(.scan-info){min-height:84px}
+#deletion-status{position:fixed;bottom:38px;right:18px;max-width:46%;z-index:10000;padding:10px 15px;background:#203b4b;border:1px solid #547487;border-radius:7px;color:#bceaff;pointer-events:none;overflow-wrap:anywhere;box-shadow:0 4px 16px #0005}
+#deletion-status[hidden]{display:none}
+.rank-row{touch-action:none;user-select:none}
