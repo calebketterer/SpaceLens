@@ -12,17 +12,18 @@
     "version:check": "node scripts/version.mjs",
     "prebuild": "npm run version:check",
     "app": "npm run version:check && tauri dev",
-    "package": "npm run version:check && tauri build",
+    "package": "npm test && npm run version:check && tauri build",
     "test": "node --test scripts/*.test.mjs",
     "release:check": "npm run version:check && npm test && npm run build",
-    "restore": "git ls-files --deleted -z | xargs -0 -I \"{}\" git restore --source=HEAD -- \"{}\""
+    "restore": "node scripts/restore.mjs",
+    "deploy": "node scripts/deploy.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.8.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.8.4",
     "typescript": "~5.8.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "@tauri-apps/cli": "^2.8.4"
   }
 }
