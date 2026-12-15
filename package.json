@@ -1,13 +1,16 @@
 {
   "name": "spacelens",
   "private": true,
-  "version": "0.19.86",
+  "version": "0.19.87",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "version:sync": "node scripts/version.mjs",
+    "version:check": "node scripts/version.mjs",
+    "prebuild": "npm run version:check"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.8.0"

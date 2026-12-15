@@ -141,3 +141,35 @@ nav{overflow:hidden;min-width:0}nav .crumb{min-width:0;max-width:100%;overflow:h
 /* Keep the native window opaque while its layout changes size. */
 #app.resize-concealed{overflow:hidden;background:#182936;}
 #app.resize-concealed > *{visibility:hidden!important;pointer-events:none!important;}
+/* Release versions: inline footer text and compact glass overlay. */
+#release-notice{appearance:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#65d8eb;font:inherit;line-height:inherit;min-height:0;min-width:0;white-space:nowrap;cursor:pointer;}
+#release-notice:hover{color:#b5e7fa;text-decoration:underline;background:none;box-shadow:none;}
+#release-notice[hidden]{display:none}
+#release-dialog{color:#dce9f2;background:linear-gradient(145deg,#263b49,#172633 38%,#111e2a);border:1px solid #526d80;border-radius:10px;width:min(720px,88vw);max-height:78vh;padding:0;box-shadow:inset 0 1px #c6edff24,0 24px 80px #0009;}
+#release-dialog[open]{display:flex;flex-direction:column;animation:release-enter .22s ease-out;}
+#release-dialog.release-leaving{animation:release-exit .16s ease-in forwards;}
+#release-dialog::backdrop{background:#050c16aa;backdrop-filter:blur(5px)}
+.release-heading,.release-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;flex:none;}
+.release-heading{border-bottom:1px solid #7794a52e;background:linear-gradient(180deg,#39536366,#192b3a44)}
+.release-heading small{font:10px ui-monospace,monospace;letter-spacing:2px;color:#80b9cd;}
+.release-heading h2{font-size:20px;font-weight:500;margin:5px 0 0;}
+#release-dialog .release-close{padding:0;width:28px;height:28px;border:0;background:none;box-shadow:none;color:#9eb5c9;font-size:22px;line-height:1;}
+#release-dialog .release-close:hover{color:#fff;background:#91a8b81a;}
+.release-installed{padding:10px 22px;border-bottom:1px solid #7794a52e;font-size:12px;color:#91a8b8;flex:none;}
+.release-installed strong{color:#a6e2f1;font-weight:500;margin-left:8px;}
+.release-list{overflow:auto;min-height:0;padding:0 22px;scrollbar-width:thin;scrollbar-color:#486477 transparent;}
+.release-list section{padding:17px 0;border-bottom:1px solid #7794a52e;}
+.release-list section:last-child{border-bottom:0;}
+.release-entry-head{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;}
+.release-entry-head h3{font-size:17px;font-weight:550;margin:0;color:#dce9f2;}
+.release-entry-head time{margin-left:auto;font-size:11px;color:#91a8b8;}
+.release-tag{font-size:10px;color:#91a8b8;letter-spacing:.2px;}
+.release-current .release-tag{color:#65d8eb;}
+.release-notes{font-size:12px;line-height:1.55;color:#b8cad8;overflow-wrap:anywhere;margin-top:10px;}
+.release-notes h4{font-size:12px;font-weight:600;color:#a6d9e8;margin:12px 0 5px;}
+.release-notes p{margin:5px 0;}.release-notes ul,.release-notes ol{padding-left:18px;margin:5px 0;}.release-notes li{padding:2px 0;}.release-notes code{color:#a6d9e8;font-size:11px;}.release-reference{color:#91b7cb;}
+.release-actions{border-top:1px solid #7794a52e;background:#101e2b88;}.release-actions>span{font-size:11px;color:#91a8b8;}
+#release-dialog .release-download{padding:7px 13px;border:1px solid #527d91;border-radius:5px;background:linear-gradient(180deg,#36586a,#203b4c);color:#b9e8f5;font-size:12px;font-weight:500;box-shadow:inset 0 1px #c9f2ff22;}
+#release-dialog .release-download:hover{border-color:#65d8eb;background:#31586b;}.release-download span{margin-left:8px;color:#65d8eb;}
+@keyframes release-enter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}@keyframes release-exit{to{opacity:0;transform:translateY(5px) scale(.99)}}
+@media(prefers-reduced-motion:reduce){#release-dialog[open]{animation:none}}

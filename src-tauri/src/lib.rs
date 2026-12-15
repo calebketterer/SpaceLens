@@ -3,6 +3,8 @@ mod extras;
 use serde::{Serialize, Deserialize};
 use std::sync::{Mutex, OnceLock};
 use tauri::Manager;
+static PHASE: Mutex<&str> = Mutex::new("idle");
+fn phase(value: &'static str) { if let Ok(mut p)=PHASE.lock(){*p=value;} }
 static CURRENT: Mutex<String> = Mutex::new(String::new());
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 static CANCEL: AtomicBool = AtomicBool::new(false);
@@ -13,7 +15,7 @@ static FOLDERS: AtomicU64 = AtomicU64::new(0);
 #[tauri::command]
 fn cancel_scan() { CANCEL.store(true, Ordering::Relaxed); }
 #[tauri::command]
-fn scan_progress() -> serde_json::Value { serde_json::json!({"bytes": BYTES.load(Ordering::Relaxed), "allocated": ALLOCATED.load(Ordering::Relaxed), "allocatedKnown": cfg!(unix), "current": CURRENT.lock().map(|v| v.clone()).unwrap_or_default(), "files": FILES.load(Ordering::Relaxed), "folders": FOLDERS.load(Ordering::Relaxed)}) }
+fn scan_progress() -> serde_json::Value { serde_json::json!({"phase": PHASE.lock().map(|p| *p).unwrap_or("unknown"), "bytes": BYTES.load(Ordering::Relaxed), "allocated": ALLOCATED.load(Ordering::Relaxed), "allocatedKnown": cfg!(unix), "current": CURRENT.lock().map(|v| v.clone()).unwrap_or_default(), "files": FILES.load(Ordering::Relaxed), "folders": FOLDERS.load(Ordering::Relaxed)}) }
 #[tauri::command]
 async fn choose_folder() -> Option<String> { rfd::AsyncFileDialog::new().pick_folder().await.map(|p| p.path().to_string_lossy().into_owned()) }
 use std::{fs, path::{Path, PathBuf}, time::Instant};
@@ -23,7 +25,7 @@ use std::{fs, path::{Path, PathBuf}, time::Instant};
 struct FsNode { name: String, path: String, size: u64, is_dir: bool, children: Vec<FsNode>, #[serde(default)] protected: bool, #[serde(default)] incomplete: bool }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct ScanResult { root: FsNode, elapsed_ms: u128, files: u64, folders: u64, inaccessible: u64 }
+struct ScanResult { #[serde(default)] timings: std::collections::BTreeMap<String,u128>, root: FsNode, elapsed_ms: u128, files: u64, folders: u64, inaccessible: u64 }
 
 fn node_name(path: &Path) -> String {
     path.file_name().map(|s| s.to_string_lossy().to_string()).filter(|s| !s.is_empty())
@@ -34,6 +36,8 @@ fn node_name(path: &Path) -> String {
 fn scan_node(path: &Path, files: &mut u64, folders: &mut u64, inaccessible: &mut u64, seen: &mut std::collections::HashSet<(u64,u64)>, supplied: Option<fs::Metadata>, deep: bool, root: bool) -> FsNode {
     let display_path = path.to_string_lossy().to_string();
     let name = if !deep && !root && system_folder(path) { if cfg!(windows) { "Windows OS".to_string() } else if cfg!(target_os="macos") && path == Path::new("/System") { "macOS System".to_string() } else { node_name(path) } } else { node_name(path) };
+    #[cfg(windows)]
+    if !deep && !root && name.eq_ignore_ascii_case("GameSave") && path.parent().and_then(|p|p.file_name()).map(|n|n.to_string_lossy().eq_ignore_ascii_case("XboxGames")).unwrap_or(false) { *inaccessible += 1; return FsNode { name: format!("{} (not scanned)", name), path: display_path, size: 0, is_dir: true, children: vec![], protected: true, incomplete: true }; }
     let meta = match supplied.map(Ok).unwrap_or_else(|| fs::symlink_metadata(path)) {
         Ok(m) => m,
         Err(_) => { *inaccessible += 1; return FsNode { name, path: display_path, size: 0, is_dir: false, children: vec![], protected: path.ancestors().any(system_folder), incomplete: true }; }
@@ -49,6 +53,13 @@ fn scan_node(path: &Path, files: &mut u64, folders: &mut u64, inaccessible: &mut
     *folders += 1; FOLDERS.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut current) = CURRENT.lock() { *current = display_path.clone(); }
     let mut children = Vec::new();
+    #[cfg(windows)]
+    if !deep && !root && name.eq_ignore_ascii_case("$Recycle.Bin") && path.parent().map(|p|p.parent().is_none()).unwrap_or(false) {
+        if let Some(size) = recycle_size(path.parent().unwrap()) {
+            BYTES.fetch_add(size, Ordering::Relaxed);
+            return FsNode { name, path: display_path, size, is_dir: true, children, protected: true, incomplete: true };
+        }
+    }
     // Windows system metadata traversal is deliberately opt-in, not merely collapsed.
     #[cfg(windows)]
     if !deep && !root && system_folder(path) {
@@ -73,7 +84,7 @@ fn scan_node(path: &Path, files: &mut u64, folders: &mut u64, inaccessible: &mut
                 if [Path::new("/proc"), Path::new("/sys"), Path::new("/dev"), Path::new("/run")].contains(&ep.as_path()) { *inaccessible += 1; continue; }
                 #[cfg(target_os = "macos")]
                 if ep == Path::new("/System/Volumes") || ep == Path::new("/Volumes") { *inaccessible += 1; continue; }
-                let child = scan_node(&ep, files, folders, inaccessible, seen, { #[cfg(windows)] { entry.metadata().ok() } #[cfg(not(windows))] { None } }, deep, false); total = total.saturating_add(child.size); children.push(child); }
+                let child = scan_node(&ep, files, folders, inaccessible, seen, { #[cfg(windows)] { if !deep && ep.file_name().map(|n|n.to_string_lossy().eq_ignore_ascii_case("GameSave")).unwrap_or(false) && ep.parent().and_then(|p|p.file_name()).map(|n|n.to_string_lossy().eq_ignore_ascii_case("XboxGames")).unwrap_or(false) { None } else { entry.metadata().ok() } } #[cfg(not(windows))] { None } }, deep, false); total = total.saturating_add(child.size); children.push(child); }
             Err(_) => { *inaccessible += 1; incomplete = true; },
         }
     }
@@ -82,6 +93,16 @@ fn scan_node(path: &Path, files: &mut u64, folders: &mut u64, inaccessible: &mut
 }
 
 // Collapse known application containers without allocating or sorting their descendants.
+#[cfg(windows)]
+fn recycle_size(root: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    #[repr(C)] struct Info { cb_size: u32, size: i64, items: i64 }
+    #[link(name="shell32")]
+    extern "system" { fn SHQueryRecycleBinW(root: *const u16, info: *mut Info) -> i32; }
+    let wide: Vec<u16> = root.as_os_str().encode_wide().chain(Some(0)).collect();
+    let mut info = Info { cb_size: std::mem::size_of::<Info>() as u32, size: 0, items: 0 };
+    if unsafe { SHQueryRecycleBinW(wide.as_ptr(), &mut info) } >= 0 { Some(info.size.max(0) as u64) } else { None }
+}
 fn system_folder(path: &Path) -> bool {
     #[cfg(windows)] { static SYSTEM: OnceLock<Option<String>> = OnceLock::new(); return SYSTEM.get_or_init(|| std::env::var("SystemRoot").ok()).as_ref().map(|p| path.to_string_lossy().eq_ignore_ascii_case(p)).unwrap_or(false); }
     #[cfg(target_os="macos")] { return path == Path::new("/System") || path == Path::new("/usr") || path == Path::new("/bin") || path == Path::new("/sbin"); }
@@ -103,6 +124,7 @@ fn sum_folder(path: &Path, files: &mut u64, folders: &mut u64, inaccessible: &mu
         let m = match entry.metadata() { Ok(m) => m, Err(_) => { *inaccessible += 1; continue; } };
         #[cfg(windows)] { use std::os::windows::fs::MetadataExt; if m.file_attributes() & 0x400 != 0 { *inaccessible += 1; continue; } }
         if m.is_dir() && !m.file_type().is_symlink() {
+            if let Ok(mut current) = CURRENT.lock() { *current = entry.path().to_string_lossy().into_owned(); }
             *folders += 1; FOLDERS.fetch_add(1, Ordering::Relaxed);
             total = total.saturating_add(sum_folder(&entry.path(), files, folders, inaccessible, seen));
         } else {
@@ -159,7 +181,7 @@ fn scan_path_inner(path: String, deep: bool) -> Result<ScanResult, String> {
     let (mut files, mut folders, mut inaccessible) = (0,0,0);
     let root = scan_node(&p, &mut files, &mut folders, &mut inaccessible, &mut std::collections::HashSet::new(), None, deep, true);
     if CANCEL.load(Ordering::Relaxed) { return Err("Scan cancelled".into()); }
-    Ok(ScanResult { root, elapsed_ms: started.elapsed().as_millis(), files, folders, inaccessible })
+    Ok(ScanResult { timings: Default::default(), root, elapsed_ms: started.elapsed().as_millis(), files, folders, inaccessible })
 }
 
 fn cache_file(app: &tauri::AppHandle, path: &str) -> Result<PathBuf,String> {
@@ -183,7 +205,7 @@ fn has_scan(app: tauri::AppHandle, path: String) -> bool { cache_file(&app, &pat
 async fn scan_path(app: tauri::AppHandle, path: String, deep: Option<bool>, full: Option<bool>) -> Result<ScanResult, String> {
     if let Ok(mut current) = CURRENT.lock() { *current = path.clone(); }
     CANCEL.store(false, Ordering::Relaxed); BYTES.store(0, Ordering::Relaxed); ALLOCATED.store(0, Ordering::Relaxed); FILES.store(0, Ordering::Relaxed); FOLDERS.store(0, Ordering::Relaxed);
-    tauri::async_runtime::spawn_blocking(move || { let result = scan_path_inner(path.clone(), deep.unwrap_or(false))?; if !deep.unwrap_or(false) || full.unwrap_or(false) { if let Err(e)=extras::record(&app,&path,&result){eprintln!("History: {e}");} } if let Ok(file) = cache_file(&app, &path).and_then(|f| if deep.unwrap_or(false) && !full.unwrap_or(false) { Err("Deep scans are not cached".into()) } else { Ok(f) }) { let tmp = file.with_extension("tmp"); if let Ok(f) = fs::File::create(&tmp) { if serde_json::to_writer(std::io::BufWriter::new(f), &result).is_ok() { let _ = fs::rename(&tmp, &file); } } } Ok(result) })
+    tauri::async_runtime::spawn_blocking(move || { let started = Instant::now(); phase("traversal"); let mut result = scan_path_inner(path.clone(), deep.unwrap_or(false))?; result.timings.insert("traversalMs".into(),started.elapsed().as_millis()); let stage=Instant::now(); phase("Recording history"); if !deep.unwrap_or(false) || full.unwrap_or(false) { if let Err(e)=extras::record(&app,&path,&result){eprintln!("History: {e}");} } result.timings.insert("recordHistoryMs".into(),stage.elapsed().as_millis()); let stage=Instant::now(); phase("Saving scan cache"); if let Ok(file) = cache_file(&app, &path).and_then(|f| if deep.unwrap_or(false) && !full.unwrap_or(false) { Err("Deep scans are not cached".into()) } else { Ok(f) }) { let tmp = file.with_extension("tmp"); if let Ok(f) = fs::File::create(&tmp) { if serde_json::to_writer(std::io::BufWriter::new(f), &result).is_ok() { let _ = fs::rename(&tmp, &file); } } } result.timings.insert("saveCacheMs".into(),stage.elapsed().as_millis()); result.elapsed_ms = started.elapsed().as_millis(); phase("Transferring scan result"); Ok(result) })
         .await.map_err(|e| format!("Scanner task failed: {e}"))?
 }
 
@@ -207,14 +229,14 @@ fn reveal_path(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn open_repository() -> Result<(), String> {
-    const URL: &str = "https://github.com/calebketterer/SpaceLens";
+fn open_repository(releases: Option<bool>) -> Result<(), String> {
+    let url = if releases.unwrap_or(false) { "https://github.com/calebketterer/SpaceLens/releases" } else { "https://github.com/calebketterer/SpaceLens" };
     #[cfg(target_os = "macos")]
-    let result = std::process::Command::new("open").arg(URL).spawn();
+    let result = std::process::Command::new("open").arg(url).spawn();
     #[cfg(target_os = "windows")]
-    let result = std::process::Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", URL]).spawn();
+    let result = std::process::Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", url]).spawn();
     #[cfg(target_os = "linux")]
-    let result = std::process::Command::new("xdg-open").arg(URL).spawn();
+    let result = std::process::Command::new("xdg-open").arg(url).spawn();
     result.map(|_| ()).map_err(|e| e.to_string())
 }
 #[tauri::command]
@@ -300,7 +322,7 @@ async fn trash_items(app: tauri::AppHandle, paths: Vec<String>) -> Result<Vec<Tr
             let p = Path::new(&path);
             let result = (|| -> Result<(), String> {
                 if !p.is_absolute() || p.parent().is_none() || p.components().any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::CurDir)) { return Err("Unsafe path".into()); }
-                if p.ancestors().any(system_folder) { return Err("Protected operating system directory".into()); }
+                if p.ancestors().any(system_folder) || (cfg!(windows) && p.ancestors().any(|a| node_name(a).eq_ignore_ascii_case("$Recycle.Bin"))) { return Err("Protected operating system directory".into()); }
                 let meta = fs::symlink_metadata(p).map_err(|e| e.to_string())?;
                 if meta.file_type().is_symlink() { return Err("Symbolic links are not supported for removal".into()); }
                 #[cfg(target_os="windows")]
