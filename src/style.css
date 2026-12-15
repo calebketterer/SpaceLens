@@ -137,3 +137,7 @@ nav{overflow:hidden;min-width:0}nav .crumb{min-width:0;max-width:100%;overflow:h
 #deletion-status{position:fixed;bottom:38px;right:18px;max-width:46%;z-index:10000;padding:10px 15px;background:#203b4b;border:1px solid #547487;border-radius:7px;color:#bceaff;pointer-events:none;overflow-wrap:anywhere;box-shadow:0 4px 16px #0005}
 #deletion-status[hidden]{display:none}
 .rank-row{touch-action:none;user-select:none}
+
+/* Keep the native window opaque while its layout changes size. */
+#app.resize-concealed{overflow:hidden;background:#182936;}
+#app.resize-concealed > *{visibility:hidden!important;pointer-events:none!important;}
